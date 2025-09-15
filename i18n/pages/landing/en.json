@@ -13,6 +13,12 @@
     "nav": {
       "items": [
         {
+          "title": "3D Generate",
+          "url": "/tripo",
+          "icon": "BiCube",
+          "highlight": true
+        },
+        {
           "title": "Features",
           "url": "/#feature",
           "icon": "HiOutlineSparkles"
@@ -25,7 +31,7 @@
         {
           "title": "Showcase",
           "url": "/#showcase",
-          "icon": "BiCube",
+          "icon": "MdOutlineImage",
           "children": [
             {
               "title": "AI Wallpaper Shop",

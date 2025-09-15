@@ -77,3 +77,47 @@ CREATE TABLE posts (
     author_avatar_url VARCHAR(255),
     locale VARCHAR(50)
 );
+
+-- Tripo 任务记录表
+CREATE TABLE tripo_tasks (
+    id SERIAL PRIMARY KEY,
+    task_id VARCHAR(255) UNIQUE NOT NULL,
+    user_uuid VARCHAR(255) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    prompt TEXT,
+    input_file_url TEXT,
+    status VARCHAR(50) NOT NULL,
+    progress INT DEFAULT 0,
+    output_model_url TEXT,
+    output_thumbnail_url TEXT,
+    credits_used INT,
+    created_at timestamptz,
+    completed_at timestamptz,
+    error_message TEXT,
+    metadata JSONB
+);
+
+-- Tripo 模型库表
+CREATE TABLE tripo_models (
+    id SERIAL PRIMARY KEY,
+    model_id VARCHAR(255) UNIQUE NOT NULL,
+    user_uuid VARCHAR(255) NOT NULL,
+    task_id VARCHAR(255) NOT NULL,
+    title VARCHAR(255),
+    description TEXT,
+    thumbnail_url TEXT,
+    model_url TEXT,
+    is_public BOOLEAN DEFAULT false,
+    likes INT DEFAULT 0,
+    views INT DEFAULT 0,
+    created_at timestamptz,
+    tags TEXT[]
+);
+
+-- 为 Tripo 表添加索引
+CREATE INDEX idx_tripo_tasks_user_uuid ON tripo_tasks(user_uuid);
+CREATE INDEX idx_tripo_tasks_status ON tripo_tasks(status);
+CREATE INDEX idx_tripo_tasks_created_at ON tripo_tasks(created_at);
+CREATE INDEX idx_tripo_models_user_uuid ON tripo_models(user_uuid);
+CREATE INDEX idx_tripo_models_is_public ON tripo_models(is_public);
+CREATE INDEX idx_tripo_models_created_at ON tripo_models(created_at);

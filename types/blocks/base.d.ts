@@ -47,6 +47,7 @@ export interface NavItem {
   image?: Image;
   url?: string;
   target?: string;
+  highlight?: boolean;
   is_active?: boolean;
   is_expand?: boolean;
   className?: string;

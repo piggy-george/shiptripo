@@ -1,6 +1,8 @@
 import CredentialsProvider from "next-auth/providers/credentials";
 import GitHubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
+import ResendProvider from "next-auth/providers/resend";
+import { SupabaseAdapter } from "@auth/supabase-adapter";
 import { NextAuthConfig } from "next-auth";
 import { Provider } from "next-auth/providers/index";
 import { User } from "@/types/user";
@@ -103,6 +105,19 @@ if (
   );
 }
 
+// Email Auth with Resend (Magic Link)
+if (
+  process.env.AUTH_RESEND_KEY &&
+  process.env.AUTH_RESEND_FROM
+) {
+  providers.push(
+    ResendProvider({
+      apiKey: process.env.AUTH_RESEND_KEY,
+      from: process.env.AUTH_RESEND_FROM,
+    })
+  );
+}
+
 export const providerMap = providers
   .map((provider) => {
     if (typeof provider === "function") {
@@ -114,10 +129,22 @@ export const providerMap = providers
   })
   .filter((provider) => provider.id !== "google-one-tap");
 
+// 创建Supabase适配器（仅在配置了邮箱登录时使用）
+const adapter = process.env.AUTH_RESEND_KEY && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY
+  ? SupabaseAdapter({
+      url: process.env.SUPABASE_URL,
+      secret: process.env.SUPABASE_ANON_KEY,
+    })
+  : undefined;
+
 export const authOptions: NextAuthConfig = {
   providers,
+  adapter, // 添加适配器以支持邮箱登录
   pages: {
     signIn: "/auth/signin",
+  },
+  session: {
+    strategy: adapter ? "database" : "jwt", // 如果有适配器用database，否则用jwt
   },
   callbacks: {
     async signIn({ user, account, profile, email, credentials }) {

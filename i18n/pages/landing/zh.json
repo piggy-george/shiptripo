@@ -13,6 +13,12 @@
     "nav": {
       "items": [
         {
+          "title": "3D 生成",
+          "url": "/tripo",
+          "icon": "BiCube",
+          "highlight": true
+        },
+        {
           "title": "功能特点",
           "url": "/#feature",
           "icon": "HiOutlineSparkles"
@@ -25,7 +31,7 @@
         {
           "title": "案例展示",
           "url": "/#showcase",
-          "icon": "BiCube",
+          "icon": "MdOutlineImage",
           "children": [
             {
               "title": "AI壁纸商店",
