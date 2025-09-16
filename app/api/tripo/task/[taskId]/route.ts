@@ -28,18 +28,33 @@ export async function GET(
       const response = await client.getTaskStatus(taskId);
       const task = response.data;
 
+      // 转换Unix时间戳为ISO字符串
+      const formatTime = (timestamp: number | undefined) => {
+        if (!timestamp) return null;
+        return new Date(timestamp * 1000).toISOString();
+      };
+
+      // 根据官方API文档映射字段
       return respData({
         task_id: task.task_id,
         type: task.type,
         status: task.status,
         progress: task.progress || 0,
-        prompt: task.prompt,
-        output_model_url: task.output?.model,
-        output_thumbnail_url: task.output?.thumbnail,
-        credits_used: task.credits || 0,
-        created_at: task.created_at,
-        completed_at: task.completed_at,
+        prompt: task.input?.prompt || task.prompt,
+        // 根据官方文档，output 包含 model, base_model, pbr_model, rendered_image
+        output_model_url: task.output?.model || task.output?.glb_url,
+        output_thumbnail_url: task.output?.rendered_image || task.output?.thumbnail_url,
+        credits_used: task.credit_cost || 0,
+        created_at: formatTime(task.create_time) || task.created_at,
+        completed_at: formatTime(task.complete_time) || task.completed_at,
         error_message: task.error,
+        // 添加额外的输出字段
+        output: task.output ? {
+          model: task.output.model,
+          base_model: task.output.base_model,
+          pbr_model: task.output.pbr_model,
+          rendered_image: task.output.rendered_image
+        } : null
       });
     } catch (apiError: any) {
       console.error('Tripo API task status error:', apiError);

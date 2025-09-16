@@ -1,11 +1,12 @@
 import { toast } from "sonner";
 import { CheckCircle, XCircle, AlertCircle, Info, Loader2 } from "lucide-react";
+import React from "react";
 
 // 成功通知
 export const showSuccess = (message: string, description?: string) => {
   toast.success(message, {
     description,
-    icon: CheckCircle,
+    icon: React.createElement(CheckCircle),
     duration: 4000,
   });
 };
@@ -14,7 +15,7 @@ export const showSuccess = (message: string, description?: string) => {
 export const showError = (message: string, description?: string) => {
   toast.error(message, {
     description,
-    icon: XCircle,
+    icon: React.createElement(XCircle),
     duration: 6000,
   });
 };
@@ -23,7 +24,7 @@ export const showError = (message: string, description?: string) => {
 export const showWarning = (message: string, description?: string) => {
   toast.warning(message, {
     description,
-    icon: AlertCircle,
+    icon: React.createElement(AlertCircle),
     duration: 5000,
   });
 };
@@ -32,7 +33,7 @@ export const showWarning = (message: string, description?: string) => {
 export const showInfo = (message: string, description?: string) => {
   toast.info(message, {
     description,
-    icon: Info,
+    icon: React.createElement(Info),
     duration: 4000,
   });
 };
@@ -41,7 +42,7 @@ export const showInfo = (message: string, description?: string) => {
 export const showLoading = (message: string, description?: string) => {
   return toast.loading(message, {
     description,
-    icon: Loader2,
+    icon: React.createElement(Loader2),
   });
 };
 
@@ -49,7 +50,7 @@ export const showLoading = (message: string, description?: string) => {
 export const showProgress = (message: string, progress: number) => {
   return toast.loading(message, {
     description: `进度: ${progress}%`,
-    icon: Loader2,
+    icon: React.createElement(Loader2),
   });
 };
 

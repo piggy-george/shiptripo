@@ -135,8 +135,8 @@ export function useRealtimeTasks({
     }
 
     // 只有在有正在进行的任务时才设置定时器
-    const activeTasks = tasks.filter(task => 
-      task.status === 'queued' || task.status === 'running'
+    const activeTasks = tasks.filter(task =>
+      task && task.status && (task.status === 'queued' || task.status === 'running')
     );
 
     if (activeTasks.length > 0) {

@@ -42,3 +42,10 @@ Makefile
 .wrangler
 wrangler.toml
 supabase
+
+# PM2 logs
+logs/
+*.log
+
+# Ecosystem config (may contain sensitive data)
+ecosystem.config.js

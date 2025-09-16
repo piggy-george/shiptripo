@@ -18,9 +18,9 @@ interface ImageTo3DFormProps {
   onTaskCreated: (task: TripoTask) => void;
   disabled?: boolean;
   userCredits: {
-    amount: number;
-    is_recharged: boolean;
-    is_pro: boolean;
+    left_credits: number;
+    is_recharged?: boolean;
+    is_pro?: boolean;
   };
 }
 
@@ -121,7 +121,7 @@ export default function ImageTo3DForm({ onTaskCreated, disabled, userCredits }: 
       return;
     }
 
-    if (userCredits.amount < estimatedCredits) {
+    if (userCredits.left_credits < estimatedCredits) {
       toast.error("积分不足，请先充值");
       return;
     }
@@ -153,7 +153,7 @@ export default function ImageTo3DForm({ onTaskCreated, disabled, userCredits }: 
         },
         body: JSON.stringify({
           type: 'image_to_model',
-          file_token: uploadResult.data.file_token,
+          file_token: uploadResult.data.file_token || uploadResult.data.image_token,
           model_version: 'v2.5-20250123',
           texture: true,
           pbr: true,
@@ -330,7 +330,7 @@ export default function ImageTo3DForm({ onTaskCreated, disabled, userCredits }: 
         <AlertDescription>
           <div className="flex items-center justify-between">
             <span>预估消耗积分：<strong>{estimatedCredits}</strong></span>
-            <span>您的余额：<strong>{userCredits.amount}</strong></span>
+            <span>您的余额：<strong>{userCredits.left_credits}</strong></span>
           </div>
         </AlertDescription>
       </Alert>
@@ -339,7 +339,7 @@ export default function ImageTo3DForm({ onTaskCreated, disabled, userCredits }: 
       <div className="flex justify-end">
         <Button 
           type="submit" 
-          disabled={loading || disabled || !selectedFile || userCredits.amount < estimatedCredits}
+          disabled={loading || disabled || !selectedFile || userCredits.left_credits < estimatedCredits}
           size="lg"
         >
           {loading ? (

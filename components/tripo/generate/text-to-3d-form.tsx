@@ -19,9 +19,9 @@ interface TextTo3DFormProps {
   onTaskCreated: (task: TripoTask) => void;
   disabled?: boolean;
   userCredits: {
-    amount: number;
-    is_recharged: boolean;
-    is_pro: boolean;
+    left_credits: number;
+    is_recharged?: boolean;
+    is_pro?: boolean;
   };
 }
 
@@ -84,7 +84,7 @@ export default function TextTo3DForm({ onTaskCreated, disabled, userCredits }: T
       return;
     }
 
-    if (userCredits.amount < estimatedCredits) {
+    if (userCredits.left_credits < estimatedCredits) {
       toast.error("积分不足，请先充值");
       return;
     }
@@ -247,7 +247,7 @@ export default function TextTo3DForm({ onTaskCreated, disabled, userCredits }: T
         <AlertDescription>
           <div className="flex items-center justify-between">
             <span>预估消耗积分：<strong>{estimatedCredits}</strong></span>
-            <span>您的余额：<strong>{userCredits.amount}</strong></span>
+            <span>您的余额：<strong>{userCredits.left_credits}</strong></span>
           </div>
         </AlertDescription>
       </Alert>
@@ -256,7 +256,7 @@ export default function TextTo3DForm({ onTaskCreated, disabled, userCredits }: T
       <div className="flex justify-end">
         <Button 
           type="submit" 
-          disabled={loading || disabled || userCredits.amount < estimatedCredits}
+          disabled={loading || disabled || userCredits.left_credits < estimatedCredits}
           size="lg"
         >
           {loading ? (

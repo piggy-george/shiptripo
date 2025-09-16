@@ -77,7 +77,7 @@ export async function createTripoGenerationTask(
           throw new Error('Prompt is required for text to 3D');
         }
         apiResponse = await client.textTo3D(params.prompt, {
-          model_version: params.model_version,
+          model_version: params.model_version as any,
           texture: params.texture,
           pbr: params.pbr,
           face_limit: params.face_limit,
@@ -93,7 +93,7 @@ export async function createTripoGenerationTask(
           throw new Error('File is required for image to 3D');
         }
         apiResponse = await client.imageTo3D(params.file, {
-          model_version: params.model_version,
+          model_version: params.model_version as any,
           texture: params.texture,
           pbr: params.pbr,
           face_limit: params.face_limit,
@@ -105,11 +105,19 @@ export async function createTripoGenerationTask(
         break;
         
       case 'multiview_to_model':
-        if (!params.files || params.files.length !== 4) {
-          throw new Error('4 files are required for multiview to 3D');
+        // 检查 file_token 数组
+        if (!params.file_token || !Array.isArray(params.file_token) || params.file_token.length !== 4) {
+          throw new Error('4 file tokens are required for multiview to 3D');
         }
-        apiResponse = await client.multiviewTo3D(params.files, {
-          model_version: params.model_version,
+
+        // 根据API文档，使用 files 参数（注意是 files 不是 multiview_files）
+        apiResponse = await client.createTask({
+          type: 'multiview_to_model',
+          files: params.file_token.map((token) => ({
+            type: 'png', // 文件类型
+            file_token: token, // 使用上传返回的 token
+          })),
+          model_version: params.model_version as any,
           texture: params.texture,
           pbr: params.pbr,
           face_limit: params.face_limit,
@@ -134,6 +142,8 @@ export async function createTripoGenerationTask(
       trans_type: `tripo_${params.type}` as any,
       credits: -requiredCredits,
       created_at: getIsoTimestr(),
+      order_no: '',
+      expired_at: '',
     });
 
     // 保存任务记录
@@ -249,14 +259,17 @@ export async function getTripoTaskDetail(taskId: string): Promise<TripoTask | nu
     // 转换为 TripoTask 格式
     const task: TripoTask = {
       task_id: response.data.task_id,
+      user_uuid: '',
       type: response.data.type,
       status: response.data.status,
       progress: response.data.progress || 0,
       prompt: response.data.prompt,
-      result: response.data.result,
-      credits_used: 0, // API 不返回积分信息
+      output_model_url: response.data.output?.glb_url,
+      output_thumbnail_url: response.data.output?.thumbnail_url,
+      credits_used: response.data.credit_cost || 0,
       created_at: response.data.created_at || new Date().toISOString(),
-      updated_at: response.data.updated_at || new Date().toISOString(),
+      completed_at: response.data.completed_at,
+      error_message: response.data.error,
     };
 
     return task;

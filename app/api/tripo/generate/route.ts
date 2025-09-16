@@ -91,17 +91,17 @@ export async function POST(request: NextRequest) {
     
     // 处理不同类型的错误
     if (error.message?.includes('Insufficient credits')) {
-      return respErr("积分不足，请先充值", { error_code: 'INSUFFICIENT_CREDITS' });
+      return respErr("积分不足，请先充值");
     }
-    
+
     if (error.message?.includes('Rate limit')) {
-      return respErr("请求过于频繁，请稍后再试", { error_code: 'RATE_LIMIT' });
+      return respErr("请求过于频繁，请稍后再试");
     }
     
     if (error.message?.includes('Invalid API key')) {
-      return respErr("API 配置错误，请联系管理员", { error_code: 'API_ERROR' });
+      return respErr("API 配置错误，请联系管理员");
     }
     
-    return respErr(error.message || "生成任务创建失败", { error_code: 'UNKNOWN_ERROR' });
+    return respErr(error.message || "生成任务创建失败");
   }
 }

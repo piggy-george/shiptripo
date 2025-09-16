@@ -34,11 +34,21 @@ export async function POST(request: NextRequest) {
     const provider = createTripoProvider(process.env.TRIPO_API_KEY!);
     const client = provider.getClient();
 
-    // 上传文件到 Tripo
-    const fileToken = await client.uploadFile(file);
+    // 尝试使用新的STS上传方法
+    let imageToken;
+    try {
+      // 使用STS方式上传（更稳定）
+      imageToken = await client.uploadFileWithSTS(file);
+      console.log('File uploaded successfully with STS:', imageToken);
+    } catch (stsError: any) {
+      console.error('STS upload failed, falling back to direct upload:', stsError);
+      // 如果STS失败，回退到直接上传
+      imageToken = await client.uploadFile(file);
+    }
 
     return respData({
-      file_token: fileToken,
+      image_token: imageToken,  // 使用 image_token
+      file_token: imageToken,    // 保留 file_token 以兼容旧代码
       file_name: file.name,
       file_size: file.size,
       file_type: file.type,
@@ -46,20 +56,24 @@ export async function POST(request: NextRequest) {
 
   } catch (error: any) {
     console.error('File upload error:', error);
-    
+
     // 处理不同类型的错误
+    if (error.message?.includes('超时')) {
+      return respErr(error.message);
+    }
+
     if (error.message?.includes('File size')) {
       return respErr("文件大小超过限制");
     }
-    
+
     if (error.message?.includes('File format')) {
       return respErr("不支持的文件格式");
     }
-    
+
     if (error.message?.includes('Rate limit')) {
       return respErr("上传请求过于频繁，请稍后再试");
     }
-    
+
     return respErr(error.message || "文件上传失败");
   }
 }

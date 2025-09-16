@@ -16,9 +16,9 @@ import { useRealtimeTasks } from "@/hooks/use-realtime-tasks";
 
 interface TripoGenerateClientProps {
   userCredits: {
-    amount: number;
-    is_recharged: boolean;
-    is_pro: boolean;
+    left_credits: number;
+    is_recharged?: boolean;
+    is_pro?: boolean;
   };
 }
 
@@ -44,7 +44,7 @@ export default function TripoGenerateClient({ userCredits }: TripoGenerateClient
   };
 
   // 检查积分是否足够
-  const hasInsufficientCredits = userCredits.amount < 10;
+  const hasInsufficientCredits = userCredits.left_credits < 10;
 
   return (
     <div className="space-y-6">

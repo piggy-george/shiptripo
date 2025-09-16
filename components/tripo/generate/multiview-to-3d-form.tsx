@@ -8,7 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Loader2, Upload, X, Info, Layers3 } from "lucide-react";
+import { Loader2, Upload, X, Info, Layers3, CheckCircle, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { TripoTask } from "@/types/tripo";
@@ -18,9 +18,9 @@ interface MultiviewTo3DFormProps {
   onTaskCreated: (task: TripoTask) => void;
   disabled?: boolean;
   userCredits: {
-    amount: number;
-    is_recharged: boolean;
-    is_pro: boolean;
+    left_credits: number;
+    is_recharged?: boolean;
+    is_pro?: boolean;
   };
 }
 
@@ -35,12 +35,16 @@ interface UploadedFile {
   file: File;
   preview: string;
   position: 'front' | 'right' | 'back' | 'left';
+  status?: 'pending' | 'uploading' | 'success' | 'error';
+  token?: string;
+  error?: string;
 }
 
 export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits }: MultiviewTo3DFormProps) {
   const [loading, setLoading] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [estimatedCredits, setEstimatedCredits] = useState(30);
+  const [uploadingPositions, setUploadingPositions] = useState<Set<string>>(new Set());
   const fileInputRefs = {
     front: useRef<HTMLInputElement>(null),
     right: useRef<HTMLInputElement>(null),
@@ -92,7 +96,7 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
   };
 
   // 处理文件选择
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>, position: 'front' | 'right' | 'back' | 'left') => {
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>, position: 'front' | 'right' | 'back' | 'left') => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -103,27 +107,124 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
       return;
     }
 
-    // 验证文件大小 (20MB)
+    // 验证文件大小 (建议2MB以内，最大20MB)
     const maxSize = 20 * 1024 * 1024;
+    const recommendedSize = 2 * 1024 * 1024;
+
     if (file.size > maxSize) {
       toast.error("文件大小超过限制，请选择小于 20MB 的文件");
       return;
     }
 
+    const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+
+    if (file.size > recommendedSize) {
+      toast.warning(`文件较大(${fileSizeMB}MB)，建议压缩到2MB以内以获得更好的上传速度`);
+    }
+
+    // 显示文件信息
+    console.log(`选择文件: ${position} - ${file.name} (${fileSizeMB}MB)`);
+
     // 移除该位置的旧文件
     const newFiles = uploadedFiles.filter(f => f.position !== position);
-    
+
     // 创建预览 URL
     const preview = URL.createObjectURL(file);
-    
+
     // 添加新文件
     const newFile: UploadedFile = {
       file,
       preview,
       position,
+      status: 'pending',
     };
-    
+
     setUploadedFiles([...newFiles, newFile]);
+
+    // 延迟100ms再上传，避免同时触发太多上传
+    setTimeout(() => {
+      uploadSingleFile(file, position);
+    }, uploadingPositions.size * 500); // 根据当前上传数量延迟
+  };
+
+  // 上传单个文件
+  const uploadSingleFile = async (file: File, position: 'front' | 'right' | 'back' | 'left') => {
+    // 更新状态为上传中
+    setUploadedFiles(prev => prev.map(f =>
+      f.position === position ? { ...f, status: 'uploading' } : f
+    ));
+    setUploadingPositions(prev => new Set(prev).add(position));
+
+    const positionLabels: Record<string, string> = {
+      front: '正面',
+      right: '右侧',
+      back: '背面',
+      left: '左侧'
+    };
+
+    const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+    toast.info(`正在上传${positionLabels[position]}视图 (${fileSizeMB}MB)，请耐心等待...`);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/tripo/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || '上传失败');
+      }
+
+      const result = await response.json();
+
+      // 检查响应格式
+      if (!result || !result.data) {
+        throw new Error('上传响应格式错误');
+      }
+
+      const token = result.data.image_token || result.data.file_token;
+
+      if (!token) {
+        throw new Error('未返回上传令牌');
+      }
+
+      // 更新状态为成功
+      setUploadedFiles(prev => prev.map(f =>
+        f.position === position ? { ...f, status: 'success', token, error: undefined } : f
+      ));
+
+      const positionLabels: Record<string, string> = {
+        front: '正面',
+        right: '右侧',
+        back: '背面',
+        left: '左侧'
+      };
+
+      toast.success(`${positionLabels[position]} 视图上传成功`);
+    } catch (error: any) {
+      // 更新状态为错误
+      setUploadedFiles(prev => prev.map(f =>
+        f.position === position ? { ...f, status: 'error', error: error.message } : f
+      ));
+
+      const positionLabels: Record<string, string> = {
+        front: '正面',
+        right: '右侧',
+        back: '背面',
+        left: '左侧'
+      };
+      toast.error(`${positionLabels[position]} 视图上传失败: ${error.message}`);
+    } finally {
+      setUploadingPositions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(position);
+        return newSet;
+      });
+    }
   };
 
   // 移除特定位置的文件
@@ -147,7 +248,15 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
       return;
     }
 
-    if (userCredits.amount < estimatedCredits) {
+    // 检查是否所有文件都上传成功
+    const failedUploads = uploadedFiles.filter(f => f.status !== 'success');
+    if (failedUploads.length > 0) {
+      const positions = failedUploads.map(f => f.position).join(', ');
+      toast.error(`请等待以下视图上传完成: ${positions}`);
+      return;
+    }
+
+    if (userCredits.left_credits < estimatedCredits) {
       toast.error("积分不足，请先充值");
       return;
     }
@@ -155,35 +264,11 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
     setLoading(true);
 
     try {
-      // 并行上传所有文件
-      const uploadPromises = uploadedFiles.map(async ({ file, position }) => {
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const response = await fetch('/api/tripo/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(`${position} 视图上传失败: ${error.message}`);
-        }
-
-        const result = await response.json();
-        return {
-          position,
-          file_token: result.data.file_token,
-        };
-      });
-
-      const uploadResults = await Promise.all(uploadPromises);
-      
-      // 按照 Tripo API 要求的顺序排列文件 tokens（前、右、后、左）
+      // 使用已经上传成功的 token，按照 Tripo API 要求的顺序排列（前、右、后、左）
       const orderedTokens = ['front', 'right', 'back', 'left'].map(pos => {
-        const result = uploadResults.find(r => r.position === pos);
-        if (!result) throw new Error(`缺少 ${pos} 视图`);
-        return result.file_token;
+        const file = uploadedFiles.find(f => f.position === pos);
+        if (!file || !file.token) throw new Error(`${pos} 视图未上传成功`);
+        return file.token;
       });
 
       // 创建生成任务
@@ -260,7 +345,11 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
           </div>
         ) : (
           <div className="relative">
-            <div className="border rounded-lg p-2">
+            <div className={`border rounded-lg p-2 ${
+              file.status === 'error' ? 'border-red-500' :
+              file.status === 'success' ? 'border-green-500' :
+              file.status === 'uploading' ? 'border-blue-500 animate-pulse' : ''
+            }`}>
               <img
                 src={file.preview}
                 alt={`${positionLabels[position]}视图`}
@@ -272,12 +361,30 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
                 size="sm"
                 onClick={() => removeFile(position)}
                 className="absolute top-1 right-1 h-6 w-6 p-0"
+                disabled={file.status === 'uploading'}
               >
                 <X className="h-3 w-3" />
               </Button>
+
+              {/* 状态指示器 */}
+              {file.status === 'uploading' && (
+                <div className="absolute inset-0 bg-black/50 rounded-lg flex items-center justify-center">
+                  <Loader2 className="h-6 w-6 text-white animate-spin" />
+                </div>
+              )}
+              {file.status === 'success' && (
+                <div className="absolute bottom-1 left-1">
+                  <CheckCircle className="h-5 w-5 text-green-500" />
+                </div>
+              )}
+              {file.status === 'error' && (
+                <div className="absolute bottom-1 left-1">
+                  <AlertCircle className="h-5 w-5 text-red-500" />
+                </div>
+              )}
             </div>
             <p className="text-xs text-muted-foreground mt-1 truncate">
-              {file.file.name}
+              {file.status === 'error' ? file.error : file.file.name}
             </p>
           </div>
         )}
@@ -307,10 +414,18 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
         </div>
 
         {/* 上传进度指示 */}
-        <div className="flex justify-center">
+        <div className="flex justify-center space-x-4">
           <Badge variant={uploadedFiles.length === 4 ? "default" : "secondary"}>
-            已上传: {uploadedFiles.length}/4 张图片
+            已选择: {uploadedFiles.length}/4 张图片
           </Badge>
+          {uploadedFiles.length > 0 && (
+            <Badge variant={
+              uploadedFiles.every(f => f.status === 'success') ? "default" :
+              uploadedFiles.some(f => f.status === 'error') ? "destructive" : "secondary"
+            }>
+              成功上传: {uploadedFiles.filter(f => f.status === 'success').length}/4
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -404,7 +519,7 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
         <AlertDescription>
           <div className="flex items-center justify-between">
             <span>预估消耗积分：<strong>{estimatedCredits}</strong></span>
-            <span>您的余额：<strong>{userCredits.amount}</strong></span>
+            <span>您的余额：<strong>{userCredits.left_credits}</strong></span>
           </div>
         </AlertDescription>
       </Alert>
@@ -413,7 +528,7 @@ export default function MultiviewTo3DForm({ onTaskCreated, disabled, userCredits
       <div className="flex justify-end">
         <Button 
           type="submit" 
-          disabled={loading || disabled || uploadedFiles.length !== 4 || userCredits.amount < estimatedCredits}
+          disabled={loading || disabled || uploadedFiles.length !== 4 || userCredits.left_credits < estimatedCredits}
           size="lg"
         >
           {loading ? (

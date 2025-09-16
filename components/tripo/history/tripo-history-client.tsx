@@ -42,6 +42,8 @@ export default function TripoHistoryClient() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [summary, setSummary] = useState<any>(null);
   const [filters, setFilters] = useState<TaskFilters>({});
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [previewTask, setPreviewTask] = useState<TripoTask | null>(null);
@@ -61,19 +63,22 @@ export default function TripoHistoryClient() {
       if (filters.type) params.append('type', filters.type);
       if (filters.search) params.append('search', filters.search);
 
+
       const response = await fetch(`/api/tripo/tasks?${params}`);
       const result = await response.json();
 
       if (response.ok) {
         const newTasks = result.data.tasks;
-        
+
         if (resetList || pageNum === 1) {
           setTasks(newTasks);
         } else {
           setTasks(prev => [...prev, ...newTasks]);
         }
-        
+
         setHasMore(result.data.pagination.hasMore);
+        setTotal(result.data.pagination.total || newTasks.length);
+        setSummary(result.data.summary || null);
         setPage(pageNum);
       } else {
         throw new Error(result.message || '获取历史记录失败');
@@ -217,6 +222,36 @@ export default function TripoHistoryClient() {
 
   return (
     <div className="space-y-6">
+      {/* 统计信息 */}
+      {summary && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold">{summary.total}</div>
+              <p className="text-xs text-muted-foreground">总任务数</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold text-green-600">{summary.byStatus?.success || 0}</div>
+              <p className="text-xs text-muted-foreground">成功</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold text-red-600">{summary.byStatus?.failed || 0}</div>
+              <p className="text-xs text-muted-foreground">失败</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold text-blue-600">{summary.byStatus?.running || 0}</div>
+              <p className="text-xs text-muted-foreground">进行中</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* 搜索和过滤器 */}
       <Card>
         <CardHeader>
@@ -286,7 +321,7 @@ export default function TripoHistoryClient() {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <span className="text-sm text-muted-foreground">
-            显示 {tasks.length} 个任务
+            显示 {tasks.length} / {total || tasks.length} 个任务
           </span>
           <Button
             variant="outline"

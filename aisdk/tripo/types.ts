@@ -48,7 +48,8 @@ export interface CreateTaskParams {
   
   // 文件输入
   file?: FileInput;
-  multiview_files?: FileInput[];
+  files?: FileInput[];  // 多视图文件（API使用files而不是multiview_files）
+  multiview_files?: FileInput[];  // 保留以兼容旧代码
   
   // 模型设置
   model_version?: ModelVersion;
@@ -70,12 +71,18 @@ export interface CreateTaskParams {
 }
 
 export interface ModelOutput {
-  glb_url: string;
+  // 根据官方API文档的输出格式
+  model?: string;           // GLB模型链接
+  base_model?: string;      // 基础模型链接
+  pbr_model?: string;       // PBR模型链接
+  rendered_image?: string;  // 渲染图片链接
+  // 兼容旧字段
+  glb_url?: string;
   fbx_url?: string;
   usdz_url?: string;
   obj_url?: string;
-  thumbnail_url: string;
-  face_count: number;
+  thumbnail_url?: string;
+  face_count?: number;
   texture_size?: number;
   pbr_urls?: {
     albedo?: string;
@@ -91,10 +98,14 @@ export interface TripoTask {
   status: TaskStatus;
   progress: number;
   prompt?: string;
-  input?: FileInput | FileInput[];
+  input?: any;  // 可以包含 prompt, files 等
   output?: ModelOutput;
-  credit_cost: number;
-  created_at: string;
+  credit_cost?: number;
+  // 官方API使用Unix时间戳
+  create_time?: number;
+  complete_time?: number;
+  // 兼容字段（ISO字符串）
+  created_at?: string;
   completed_at?: string;
   error?: string;
 }
